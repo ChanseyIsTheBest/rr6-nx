@@ -20,6 +20,9 @@
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
+#include <rex/system/kernel_state.h>
+#include <rex/system/xmemory.h>
+#include <rex/ui/imgui_dialog.h>
 
 REXCVAR_DEFINE_BOOL(rr6_save_thumbnail, false, "RR6",
                     "Store the save's thumbnail picture in the save folder, as the SDK does by default. Off: the game can "
@@ -77,6 +80,100 @@ REX_HOOK_RAW(sub_82247E40) {
   }
   __imp__sub_82247E40(ctx, base);
 }
+
+// Test only (2026-11-30, GitHub issue 4: the turbo effect's old frame above 720p; the user: "you can try and hook the
+// nitro"): a full nitrous gauge in every car, so a scripted race can start the nitrous with B at once (the gauge fills
+// only while drifting, which a script cannot do). Found in this image: the race manager at 0x824E0BE8 (sub_82102088
+// reads its car array at +1900 and their number at +1912); a car's gauge is the float at +5928, 100 a tank, at most
+// 300.0 (sub_820CDD68 clamps it to the constant at 0x82001550 and makes its whole tanks, +708, from it; the nitrous
+// state machine sub_820D8988 starts only with +708 > 0). Written once a UI frame by a hidden ImGui dialog made at boot
+// only when the key is on (rr6::StartTestHooks): a hook on the pad read was passed by the in-place machine copies of
+// both pad pollers (sub_82242590, sub_8220A4B8) on the Switch, and a thread of its own hung the Switch build at boot in
+// Ryujinx. The game writes the same float on its own thread; the race only refills the gauge a frame later. Off by
+// default; never in a player's toml.
+REXCVAR_DEFINE_BOOL(rr6_test_full_nitro, false, "RR6",
+                    "Test only: every car's nitrous gauge is kept full (three tanks), so B starts the nitrous at once. "
+                    "Read at start. Never in a player's toml.");
+
+namespace {
+constexpr uint32_t kRaceManagerPtr = 0x824E0BE8;
+constexpr uint32_t kManagerCars = 1900, kManagerCarCount = 1912, kCarNitroGauge = 5928;
+constexpr uint32_t kGaugeFull = 0x43960000u;  // 300.0f
+
+// The game's heap and image only (0x40000000-0x9FFFFFFF): never a physical view, whose host offset differs on Windows.
+// And mapped with the access needed, by the heap's own record (the thread starts before the image is loaded).
+bool GuestOk(rex::memory::Memory& memory, uint32_t va, uint32_t size, bool write) {
+  if (va < 0x40000000u || va > 0xA0000000u - size)
+    return false;
+  for (const uint32_t at : {va, va + size - 1}) {
+    rex::memory::BaseHeap* heap = memory.LookupHeap(at);
+    uint32_t protect = 0;
+    if (!heap || !heap->QueryProtect(at, &protect) || !(protect & rex::memory::kMemoryProtectRead) ||
+        (write && !(protect & rex::memory::kMemoryProtectWrite)))
+      return false;
+  }
+  return true;
+}
+
+uint32_t LoadBe32(const uint8_t* base, uint32_t va) { return *reinterpret_cast<const rex::be<uint32_t>*>(base + va); }
+
+void FillNitroGauges(rex::memory::Memory& memory) {
+  uint8_t* const base = memory.virtual_membase();
+  if (!base || !GuestOk(memory, kRaceManagerPtr, 4, false))
+    return;
+  const uint32_t manager = LoadBe32(base, kRaceManagerPtr);
+  if (!GuestOk(memory, manager + kManagerCars, kManagerCarCount + 4 - kManagerCars, false))
+    return;
+  const uint32_t count = LoadBe32(base, manager + kManagerCarCount);
+  const uint32_t cars = LoadBe32(base, manager + kManagerCars);
+  if (count == 0 || count > 32 || !GuestOk(memory, cars, count * 4, false))
+    return;
+  static uint32_t logged = 0;
+  uint32_t filled = 0;
+  for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t car = LoadBe32(base, cars + i * 4);
+    if (!GuestOk(memory, car + kCarNitroGauge, 4, true))
+      continue;
+    *reinterpret_cast<rex::be<uint32_t>*>(base + car + kCarNitroGauge) = kGaugeFull;
+    ++filled;
+  }
+  if (filled && logged < 4 && ++logged)
+    REXLOG_INFO("[rr6] rr6_test_full_nitro: {} cars' nitrous gauges set full (manager {:08X})", filled, manager);
+}
+}  // namespace
+
+namespace {
+// Never drawn: its WantsFrame (asked every UI frame while no dialog before it wants one) and OnDraw (every frame one is
+// drawn) each refill the gauges.
+class NitroTestDialog final : public rex::ui::ImGuiDialog {
+ public:
+  explicit NitroTestDialog(rex::ui::ImGuiDrawer* drawer) : ImGuiDialog(drawer) {}
+  bool WantsFrame() const override {
+    Tick();
+    return false;
+  }
+
+ protected:
+  void OnDraw(ImGuiIO&) override { Tick(); }
+
+ private:
+  static void Tick() {
+    auto* kernel = rex::system::kernel_state();
+    if (auto* memory = kernel ? kernel->memory() : nullptr)
+      FillNitroGauges(*memory);
+  }
+};
+}  // namespace
+
+namespace rr6 {
+void StartTestHooks(rex::ui::ImGuiDrawer* drawer) {
+  if (!REXCVAR_GET(rr6_test_full_nitro) || !drawer)
+    return;
+  REXLOG_WARN("[rr6] rr6_test_full_nitro is on (a test key): every car's nitrous gauge is kept full");
+  static NitroTestDialog* dialog = new NitroTestDialog(drawer);  // attached for good (its constructor adds it)
+  (void)dialog;
+}
+}  // namespace rr6
 
 #if !defined(__SWITCH__)
 REX_EXTERN(__imp__sub_822AA050);

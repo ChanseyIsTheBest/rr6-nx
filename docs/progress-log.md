@@ -444,3 +444,57 @@ on its main branch and any push.
   1.0.2's kept beside it as rr6-nx_1.0.2.nro.
 - **Installer 1.0.2.1:** release/ from tools/make_release.py with this NRO (only the version and the NRO's SHA-256
   change in manifest.json); the README and the page say 1.0.2.1, and that an update from 1.0.2 is the NRO alone.
+
+## 2026-12-01: GitHub issue 4, the turbo effect's old frame (fixed, not committed)
+
+- **The report** (github.com/ChanseyIsTheBest/rr6-nx/issues/4, 1.0.2.1, a V1 console docked, default settings): while the
+  nitrous (the turbo effect) lasts, a semi-transparent snapshot of an earlier frame (the track, the car) lies over the
+  picture; gone when the effect ends. The reporter saw none in 1.0.0; the user: "it may have existed in 1.0.0 just not
+  discovered", "they could have just played in handheld at 720p", and asked for 12 hours of independent work on it.
+- **The effect** (PC draw log and resolve trace of a nitrous frame, out/pc_runs/nitro1080b, nitro_trace): the game
+  resolves its final 1280x720 image, HUD and all, into texture BBCF0A70 at the end of every frame, right before the front
+  buffer (BBCA0250). While the nitrous lasts, a 256-quad mesh of radial streaks (vertex shader 7B940A8A2E2DF2D9, pixel
+  shader 51007B4BC719AE84, alpha-blended) is drawn right after the final composite (0D40BDEF428B4D2D) and samples
+  BBCF0A70: last frame's picture, zoomed, over this one.
+- **The cause** (deko3d only): with an internal height other than the display's (docked 972-1044 with dynamic
+  resolution, which 1.0.2 made the docked default, or handheld above 720), the composite is scaled into the UI target and
+  the rest of the frame draws there; both end-of-frame resolves are then left in the UI target's image
+  (banjo_deko3d_color_handover). The next frame's UI scale pass (render/ui_scale.cpp) wrote that image with a render
+  pass of its own, past the draw path's hand-over settle, so both resolves were lost (the 10 s hand-over line's "lost":
+  400-840 every 10 s, two a frame) and the streaks read BBCF0A70's own image: whatever was last really drawn into it,
+  the pre-race settings screen or the course intro. The PC has no hand-over; at 720 handheld or 1080 fixed there is no UI
+  target. 1.0.0 had the same code (UI target and hand-over), but its docked range ran at 1080 most of the time.
+- **The fix: the ultimate base's ports 279 and 281** (both 2026-11-24, after this tree's last sync with the base at port
+  264). Port 281 (banjo-nx's f23e7b1c, `banjo_renut_ui_scale_handover`, on): `HandOverBeforeWholeWriteLocked` settles
+  the UI target as at a whole clear before the UI scale pass writes it; banjo-nx found it as N&B's lost front buffer, and
+  noted that "a game that samples its front buffer later would have read an older frame": Ridge Racer 6 is that game.
+  Port 279 (sa2-nx 1.0.8, no key): with two resolves in one image, the others are drawn first and the last takes the
+  image (the taker used to go first and change the target under the others). Ridge Racer 6 has two here (BBCF0A70 and
+  the front buffer), so 281 alone would still lose BBCF0A70. Applied by their text (render/draw.cpp, ui_scale.cpp; the
+  patches' CRLF and line numbers did not match), with port 281's "hand-over lost" and whole-clear diagnostics (48 lines
+  each). A first fix of my own (every holder drawn before the UI passes, a copy each) was replaced by the base's ports.
+- **A test key to reach the effect:** `rr6_test_full_nitro` (app/src/rr6_game_fixes.cpp, off; never in a player's toml):
+  every car's nitrous gauge kept full (the race manager at 0x824E0BE8, its cars at +1900, their number at +1912; a
+  car's gauge the float at +5928, 100 a tank, 300.0 full; its whole tanks at +708, made by sub_820CDD68; the nitrous
+  state machine sub_820D8988 starts with +708 > 0; the buttons at the player input proxy's +3124 / +3128, packed into the
+  car's control word +3864 bits 14-15 by sub_820D8598), written once a UI frame by a hidden ImGui dialog made at boot
+  when the key is on (a pad-read hook was passed by the in-place machine copies of both pad pollers on the Switch, and a
+  thread of its own hung the Switch build at boot in Ryujinx). The gauge fills only while drifting, which a script cannot
+  do. With it the scripted races press B (or A) and the streaks are drawn.
+- **Tests** (switch-ult, no PGO / LTO; Ryujinx rr6-ult in handheld mode, `banjo_renut_render_height_handheld = 972` in
+  a test config.toml (the player's put back after each run), the test key and an input script; out/emu_runs/):
+  - turbo_emu972c (the tree before the fix): the race's nitrous frames carry the Single Race settings screen ("OK",
+    "Change BGM") as a transparent overlay (out/issue4/before_972_0496s.png); "lost" 4-38 every 10 s.
+  - turbo_emu972_p281 (the fix): 0 lost in every window, no "hand-over lost" line, 0 errors, 191 captures over the
+    World Xplorer race on Harborline 765 with the nitrous on: the streaks over the right picture
+    (out/issue4/on_972_0514s.png, on_972_0593s.png).
+  - turbo_emu972_p281off (the same NRO, `banjo_renut_ui_scale_handover = false`): 402-840 lost every 10 s in the race,
+    the log naming "texture BBCF0A70 ... from target BBCA02D0 ... UI redirected: the target changed" and the front buffer
+    BBCA0250, and the World Xplorer settings screen ("OK", "Nitrous Support: OFF", "Change BGM") over the race, some frames
+    black (out/issue4/before_after_972.png: 04'08"850 with the key off, 04'08"550 with it on).
+  - turbo_emu720_p281 (the fix, handheld 720: no UI target, as before): 0 errors, 0 lost in all 73 windows, the race
+    to its time limit with the streaks right.
+  - PC nitro1080_p281 (D3D12 at 1080p, the fix; the PC has no hand-over, so nothing changes there): 0 errors, the
+    nitrous streaks right. Ryujinx's 972 handheld has the docked case's shape (internal height != display height);
+    docked 972-1044 against a 1080 display is the same UI target path.
+- **Not done:** the console (docked, as the report) and a release; nothing committed or pushed.

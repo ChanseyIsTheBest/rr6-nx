@@ -23,6 +23,7 @@
 #include "game_menu.h"  // blur-nx (2026-11-18): the game menu (A+B+X+Y+L+R, F8)
 namespace rr6 {
 void RegisterMenuRows();  // rr6_menu_rows.cpp (2026-11-21): RR6's rows on the menu's Settings tab
+void StartTestHooks(rex::ui::ImGuiDrawer* drawer);  // rr6_game_fixes.cpp (2026-11-30, issue 4): the test keys
 }
 #include "me/me_native_system.h"
 // banjo-nx (2026-10-16): Renut's Direct3D-level renderer, the boot choice banjo_renderer = "renut"
@@ -136,6 +137,7 @@ public:
         // blur-nx (2026-11-18, the user's request): the game menu. Attached for good (its constructor adds it), it
         // asks for no ImGui frame while closed (WantsFrame), so the drawer builds none for it then.
         rr6::RegisterMenuRows();  // rr6-nx (2026-11-21): before the menu is first drawn
+        rr6::StartTestHooks(drawer);  // rr6-nx (2026-11-30, issue 4): test keys read at start
         game_menu_ = std::make_unique<blur::GameMenuDialog>(drawer, config_path(), [this] { return runtime(); },
                                                             [this] { return immediate_drawer(); });
 #if !REX_PLATFORM_SWITCH
