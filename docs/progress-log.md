@@ -498,3 +498,32 @@ on its main branch and any push.
     nitrous streaks right. Ryujinx's 972 handheld has the docked case's shape (internal height != display height);
     docked 972-1044 against a 1080 display is the same UI target path.
 - **Not done:** the console (docked, as the report) and a release; nothing committed or pushed.
+
+## 2026-12-01: rr6-nx 1.0.3 (issue 4), the PGO profile trained again
+
+- **The user:** "could you PGO train RR6 console/emulator so we can release 1.0.3"; 1.0.3 is 1.0.2.1 plus the issue 4
+  fix (37678b13), no base sync; trained in Ryujinx (the console was busy with ssasr-nx). The NACP version is 1.0.3
+  (app/CMakeLists.txt).
+- **Instrumented:** C:\rr6pgo\gen122 reconfigured with `-DBANJO_PGO_DIR_IN_PLACE=C:/rr6pgo/profile103` (a new profile
+  folder; profile122 kept for 1.0.2.1), from 37678b13 plus the version: 73,208,446 bytes.
+- **Training** (Ryujinx rr6-ult, handheld; game_root pointed at game_opus_test for the run, as 1.0.2's; the player's
+  config.toml plus `banjo_renut_render_height_handheld = 972`, `rr6_test_full_nitro = true`, the issue 4 tests'
+  route and `log_level = "error"`; all put back after): 840 s, the opening movie (green in Ryujinx, as in 1.0.2's
+  run), the menus, World Xplorer's Harborline 765 race from about 316 s, driving from about 650 s with the nitrous on
+  (142 km/h at 710 s). The stream was last written at 806 s: about 150 s of driving with the nitrous and the issue 4
+  path (972 is not the display's height, so the UI target and its hand-over run), against 1.0.2's 80 s of race.
+  `tools/pgo_merge.py C:/rr6pgo/streams103 C:/rr6pgo/profile103 --gen-build C:/rr6pgo/gen122/renut.nro`: 403 .gcda.
+- **Final:** C:\rr6pgo\lto122 (PGO use with profile103, LTO, the release shader table), built clean:
+  out/final_1.0.3/rr6-nx.nro, 49,074,814 bytes (156 KB less than 1.0.2.1), SHA-256
+  d941c83eaa19eb01da9996f2f1980af78d2e8c1104825faebe227775571a15cb. No profile mismatch (the four "mismatching
+  definition" notes are the Vulkan header copies, as before). Its stamp says "37678b13e1+changes" (the version line
+  not yet committed).
+- **Check** (Ryujinx final103_race, the installer's files: the browser run's GLSL package and DKSH cache, the release
+  pipeline list; the training config with log info; all put back after): 0 errors, "Shader table: 176 shaders from
+  the installed package", uam 0 compiles in all 80 windows, 0 hand-overs lost in all 80, the race with the nitrous
+  streaks.
+- **The console:** the candidate NRO on the user's card (switch/rr6-nx/rr6-nx.nro, 1.0.2.1 kept beside it as
+  rr6-nx_1.0.2.1.nro); the user: "its fixed now push it please release new nro make sure installer has new nro as well".
+- **Release:** this commit (the NACP version 1.0.3, the README), C:\rr6pgo\lto122 relinked from it so the stamp names
+  it (the same code and profile), tag v1.0.3, the GitHub release, and rr6-nx-installer 1.0.3 (release/ from
+  tools/make_release.py with the NRO alone changed; an update from 1.0.2 or 1.0.2.1 is the NRO alone).

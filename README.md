@@ -2,7 +2,7 @@
 
 <h1 align=center>Ridge Racer 6: Nintendo Switch port</h1>
 
-<p align=center><b>rr6-nx 1.0.2.1</b> · <a href="https://chanseyisthebest.github.io/rr6-nx-installer/">web installer</a> · <a href="https://github.com/ChanseyIsTheBest/rr6-nx/releases/tag/v1.0.2.1">release</a></p>
+<p align=center><b>rr6-nx 1.0.3</b> · <a href="https://chanseyisthebest.github.io/rr6-nx-installer/">web installer</a> · <a href="https://github.com/ChanseyIsTheBest/rr6-nx/releases/tag/v1.0.3">release</a></p>
 
 An unofficial native port of the Xbox 360 game **Ridge Racer 6** (Namco, 2005), made by static recompilation with
 [ReXGlue](https://github.com/rexglue/rexglue-sdk) and drawn by [reNut](https://github.com/masterspike52/reNut)'s
@@ -20,7 +20,7 @@ optional).
 4. In **Sphaira**, find Ridge Racer 6, press **X**, choose **Install Forwarder**, set **Address Space** to **39-bit**,
    choose **Create Forwarder**, and start the game from the Home Screen.
 
-**Updating from 1.0.2:** replace `switch/rr6-nx/rr6-nx.nro` with the one from the
+**Updating from 1.0.2 or 1.0.2.1:** replace `switch/rr6-nx/rr6-nx.nro` with the one from the
 [releases page](https://github.com/ChanseyIsTheBest/rr6-nx/releases) and keep everything else. From an older rr6-nx,
 delete `switch/rr6-nx/game_root` and `switch/rr6-nx/dlc` (and `switch/rr6-nx/renut/0000000000000000` if you had the
 DLC with 1.0.1), then follow the steps above.
