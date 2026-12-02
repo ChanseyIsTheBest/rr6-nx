@@ -2,7 +2,7 @@
 
 <h1 align=center>Ridge Racer 6: Nintendo Switch port</h1>
 
-<p align=center><b>rr6-nx 1.0.3</b> · <a href="https://chanseyisthebest.github.io/rr6-nx-installer/">web installer</a> · <a href="https://github.com/ChanseyIsTheBest/rr6-nx/releases/tag/v1.0.3">release</a></p>
+<p align=center><b>rr6-nx 1.0.3.1</b> · <a href="https://chanseyisthebest.github.io/rr6-nx-installer/">web installer</a> · <a href="https://github.com/ChanseyIsTheBest/rr6-nx/releases/tag/v1.0.3.1">release</a></p>
 
 An unofficial native port of the Xbox 360 game **Ridge Racer 6** (Namco, 2005), made by static recompilation with
 [ReXGlue](https://github.com/rexglue/rexglue-sdk) and drawn by [reNut](https://github.com/masterspike52/reNut)'s
@@ -20,7 +20,7 @@ optional).
 4. In **Sphaira**, find Ridge Racer 6, press **X**, choose **Install Forwarder**, set **Address Space** to **39-bit**,
    choose **Create Forwarder**, and start the game from the Home Screen.
 
-**Updating from 1.0.2 or 1.0.2.1:** replace `switch/rr6-nx/rr6-nx.nro` with the one from the
+**Updating from 1.0.2, 1.0.2.1 or 1.0.3:** replace `switch/rr6-nx/rr6-nx.nro` with the one from the
 [releases page](https://github.com/ChanseyIsTheBest/rr6-nx/releases) and keep everything else. From an older rr6-nx,
 delete `switch/rr6-nx/game_root` and `switch/rr6-nx/dlc` (and `switch/rr6-nx/renut/0000000000000000` if you had the
 DLC with 1.0.1), then follow the steps above.
@@ -34,7 +34,9 @@ Features:
 - Game menu (A+B+X+Y+L+R): language (the Switch's by default), SMAA, the game's MSAA, rumble, the DLC's car Unlock Keys
   and each player's buttons, saved to `switch/rr6-nx/config.toml`. Everything else is built into the NRO
   (`app/rr6_switch_defaults.toml`).
-- Dynamic resolution docked (972p-1080p); 720p handheld.
+- 1600x900 docked, 1280x720 handheld (the game menu has other fixed resolutions). Dynamic resolution is off since
+  1.0.3.1: each of its steps made the render targets again and stuttered docked
+  ([issue 5](https://github.com/ChanseyIsTheBest/rr6-nx/issues/5)).
 - Shaders made and compiled for the Switch by the installer, so no compile stutters.
 - About 3.4 GB on the SD card instead of the disc's 6.2 GB (packed game files, Opus music, H.265 movies).
 - Logging off except crash logs (`switch/rr6-nx/logs/`). For a bug report, add `log_level = "info"` at the top of

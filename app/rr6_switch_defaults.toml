@@ -469,7 +469,8 @@ banjo_renut_portrait_msaa_samples = 2
 # (rounded to a multiple of 9: 648, 702, 756, 810, 864, 900, ...; read at start). configs/banjo_renut_native_720p.toml
 # is the game's own 720p.
 banjo_renut_render_height_handheld = 720
-banjo_renut_render_height_docked = 1080
+# rr6-nx 1.0.3.1 (2026-12-02, issue 5; the user: "change fixed resolution to be 900p in docked"): 1600x900 docked.
+banjo_renut_render_height_docked = 900
 banjo_renut_display_height_docked = 1080
 # The upscale: 0 = bilinear (your choice, every config: one sample a pixel, the cheapest), 1 = bicubic Catmull-Rom
 # (sharper, five samples a pixel).
@@ -564,8 +565,12 @@ frame_cap = "Off"
 # resolutions (from the next frame). Handheld off by default, its range 540 to 720 (540 576 648 684 720) when it is
 # switched on; docked on, 972 to 1080 (972 1008 1044 1080). A mode with its switch off draws at its fixed resolution
 # (banjo_renut_render_height_handheld 720, _docked 1080).
+# rr6-nx 1.0.3.1 (2026-12-02, issue 5): dynamic resolution off in both modes and out of the game menu; every step
+# remade the render targets (the docked hitches). rr6_dynamic_resolution (graphics_options.cpp, false) gates it, so
+# these lines, or the same in a player's config.toml, change nothing unless it is set.
+rr6_dynamic_resolution = false
 banjo_renut_dynamic_resolution_handheld = false
-banjo_renut_dynamic_resolution_docked = true
+banjo_renut_dynamic_resolution_docked = false
 banjo_renut_dynamic_handheld_low = 540
 banjo_renut_dynamic_handheld_high = 720
 banjo_renut_dynamic_docked_low = 972

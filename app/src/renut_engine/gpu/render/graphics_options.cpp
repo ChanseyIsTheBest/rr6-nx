@@ -27,6 +27,17 @@ REXCVAR_DEFINE_STRING(renut_ambient_occlusion, "Half", "Nuts&Bolts/Graphics",
 // drs is off by default and docked is on by default 972p to 1080p"): one switch for each mode
 // (banjo_renut_dynamic_resolution_handheld / _docked, the game menu's rows); this one, the switch for both before, still
 // sets both when a toml sets it and they are not set themselves (DynamicModeOn).
+// rr6-nx 1.0.3.1 (2026-12-02, GitHub rr6-nx issue 5: stutters docked in 1.0.3; the user: "let's just change fixed
+// resolution to be 900p in docked thanks and turn off dynamic resolution remove in from the config"): every step of the
+// dynamic resolution made the render targets and resolve destinations again (13 targets in 120 ms at one step in the
+// reporter's log, the 300-650 ms hitches), and docked races stepped between 972 and 1080 often. Docked is now a fixed
+// 900 lines and dynamic resolution is off in both modes: this switch, in no menu and no shipped config, gates
+// DynamicModeOn, so a banjo_renut_dynamic_resolution_* line an earlier game menu wrote into a player's config.toml no
+// longer turns it on. true: as before (the keys below decide), for tests.
+REXCVAR_DEFINE_BOOL(rr6_dynamic_resolution, false, "Nuts&Bolts/Graphics",
+                    "rr6-nx 1.0.3.1: dynamic resolution allowed at all (false, the release: off in both modes whatever "
+                    "banjo_renut_dynamic_resolution_handheld / _docked say; true: those keys decide, as before)")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_BOOL(banjo_renut_dynamic_resolution, false, "Nuts&Bolts/Graphics",
                     "Dynamic resolution for both modes (2026-10-28, the user's request), the switch before "
                     "banjo_renut_dynamic_resolution_handheld / _docked (2026-11-22): set in a toml, it sets both of "
@@ -242,6 +253,9 @@ static void DynamicLegacyOnce() {
   }
 }
 bool DynamicModeOn(bool docked) {
+  static const bool allowed = REXCVAR_GET(rr6_dynamic_resolution);  // rr6-nx 1.0.3.1 (see its definition)
+  if (!allowed)
+    return false;
   DynamicLegacyOnce();
   return docked ? REXCVAR_GET(banjo_renut_dynamic_resolution_docked)
                 : REXCVAR_GET(banjo_renut_dynamic_resolution_handheld);
