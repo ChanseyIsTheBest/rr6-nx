@@ -527,3 +527,30 @@ on its main branch and any push.
 - **Release:** this commit (the NACP version 1.0.3, the README), C:\rr6pgo\lto122 relinked from it so the stamp names
   it (the same code and profile), tag v1.0.3, the GitHub release, and rr6-nx-installer 1.0.3 (release/ from
   tools/make_release.py with the NRO alone changed; an update from 1.0.2 or 1.0.2.1 is the NRO alone).
+
+## 2026-12-02: rr6-nx 1.0.3.1 (issue 5), docked at a fixed 900p
+
+- **The report** (GitHub issue 5, paolo155-hue): big stutters and 1-2 s freezes docked in 1.0.3, none in 1.0.1 or
+  1.0.2.1; four logs (the reporter had turned logging on as the README says). The release's own settings were checked:
+  1.0.2.1's and 1.0.3's NROs carry the same built-in config (logging off, no stall watchdog, no stack sampler).
+- **What the logs show:** no shader compiles and no draw waiting (775 cache hits); SD reads ordinary (2 MB in 40-58 ms).
+  Docked dynamic resolution (972-1080, a 15.5 ms GPU budget) stepped during races, where the GPU took 17-21 ms a frame;
+  each step made the render targets and resolve destinations again (the 1080 -> 1044 step: 13 targets in 120 ms, then
+  16 resolve destinations), the hitches the watchdog counted (300-650 ms). Why 1.0.3 stepped more than 1.0.2.1 was not
+  measured (the dynamic settings are the same; 1.0.3's only renderer change is issue 4's hand-overs).
+- **The change** (the user: "let's just change fixed resolution to be 900p in docked thanks and turn off dynamic
+  resolution remove in from the config and uploaded 1.0.3.1"): banjo_renut_render_height_docked = 900 (1600x900);
+  dynamic resolution off in both modes behind rr6_dynamic_resolution (false, in no menu or shipped config: it gates
+  DynamicModeOn, so a dynamic line an earlier game menu wrote into a player's config.toml no longer turns it on); the
+  game menu's two dynamic rows removed, its docked row's default 1600x900. NACP version 1.0.3.1. Commit f036add3.
+- **Checks** (Ryujinx rr6-ult switched to docked for the runs, a config.toml that still says
+  banjo_renut_dynamic_resolution_docked = true; all put back after): the test build and the release NRO both
+  "Internal heights: handheld 1280x720, docked 1600x900", dynamic resolution reported off, no steps, 0 errors, the
+  picture right at 1920x1080. The release NRO with the installer's browser-made package and cache: 176 shaders from the
+  installed package; 27 variants compiled in the background (900 lines is a height the installer's cache was not made
+  for), none waited for, then added to the card's cache.
+- **The NRO:** C:\rr6pgo\lto122 configured anew from switch-ult's settings (PGO use with profile103, the 1.0.3
+  profile; LTO; the release shader table, no GLSL package built in), built from f036add3: 49,078,910 bytes, SHA-256
+  d08e9cf8a0f00617961e1238e30e55294de61cedd76b3da7e67987c71125d5ff (out/final_1.0.3.1/), the stamp "f036add389".
+- **Release:** tag v1.0.3.1 (f036add3), the GitHub release with the NRO, rr6-nx-installer 1.0.3.1 (the NRO alone
+  changed; an update from 1.0.2, 1.0.2.1 or 1.0.3 is the NRO alone).
